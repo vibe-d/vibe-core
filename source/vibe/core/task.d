@@ -431,6 +431,7 @@ final package class TaskFiber : Fiber {
 						GetUserObjectInformationA(GetProcessWindowStation(), UOI_FLAGS, &wsf, wsf.sizeof, null);
 						if (wsf.dwFlags & WSF_VISIBLE) {
 							FixedAppender!(char[], 2048, BufferOverflowMode.ignore) msg = void;
+							msg.clear();
 							msg.formattedWrite("%s: %s", th.classinfo.name, th);
 							msg.put('\0');
 							msg.data[msg.data.length-1] = '\0';
