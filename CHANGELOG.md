@@ -1,9 +1,12 @@
-2.15.0 - 2026-10-
+2.15.0 - 2026-11-24
 ===================
 
 - Added `vibe.core.dns` module for direct DNS queries (by Bogdan Szabo aka gedaiu) - [pull #448][issue448]
+- Fixes `TCPConnection.close()` to wait for all active read/write operations before returning - [pull #455][issue455], [issue #451][issue451]
 
 [issue448]: https://github.com/vibe-core/vibe-core/issues/448
+[issue451]: https://github.com/vibe-core/vibe-core/issues/451
+[issue455]: https://github.com/vibe-core/vibe-core/issues/455
 
 
 2.14.0 - 2026-03-02
