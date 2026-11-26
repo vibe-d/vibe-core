@@ -728,7 +728,8 @@ struct TCPConnection {
 
 	void close()
 	nothrow {
-		import vibe.core.core : yieldUninterruptible;
+		import vibe.core.core : sleepUninterruptible;
+		import core.time : usecs;
 
 		//logInfo("close %s", cast(int)m_fd);
 		if (m_socket != StreamSocketFD.invalid) {
@@ -737,7 +738,7 @@ struct TCPConnection {
 
 			// ensure that all waiters are done before resetting the context
 			while (m_context && m_context.activeWaiters > 0)
-				yieldUninterruptible();
+				sleepUninterruptible(100.usecs);
 
 			eventDriver.sockets.releaseRef(m_socket);
 			m_socket = StreamSocketFD.invalid;
