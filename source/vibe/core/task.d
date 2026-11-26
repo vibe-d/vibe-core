@@ -420,13 +420,16 @@ final package class TaskFiber : Fiber {
 				// application is interactive and does not have a console
 				// associated
 				version (Windows) {
-					import core.sys.windows.windows : GetConsoleWindow, GetProcessWindowStation,
-						GetUserObjectInformationA, MessageBoxA, MB_ICONERROR, UOI_FLAGS,
-						USEROBJECTFLAGS, WSF_VISIBLE;
+					import core.sys.windows.windows : FILE_TYPE_UNKNOWN, GetConsoleWindow, GetFileType,
+						GetProcessWindowStation, GetUserObjectInformationA, GetStdHandle, INVALID_HANDLE_VALUE,
+						MessageBoxA, MB_ICONERROR, STD_OUTPUT_HANDLE, UOI_FLAGS, USEROBJECTFLAGS, WSF_VISIBLE;
 					import std.format : formattedWrite;
 					import vibe.container.internal.appender : BufferOverflowMode, FixedAppender;
 
-					if (!GetConsoleWindow()) {
+					auto hout = GetStdHandle(STD_OUTPUT_HANDLE);
+					if (!GetConsoleWindow() && (hout is null || hout == INVALID_HANDLE_VALUE ||
+						GetFileType(hout) == FILE_TYPE_UNKNOWN))
+					{
 						USEROBJECTFLAGS wsf;
 						GetUserObjectInformationA(GetProcessWindowStation(), UOI_FLAGS, &wsf, wsf.sizeof, null);
 						if (wsf.dwFlags & WSF_VISIBLE) {
