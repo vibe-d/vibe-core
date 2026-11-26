@@ -1,3 +1,12 @@
+2.15.1 - 2026-11-26
+===================
+
+- Fixed an assertion error on Windows caused by uncaught task exceptions
+- Fixed the message box for uncaught task exceptions getting shown for CI runs, effectively hanging the process
+- Fixed the `TCPConnection.close()` fix from [pull #455][issue455] starving other tasks in some cases on Windows
+- Fixed a possible crash happening when closing a `TCPConnection` with a concurrent write operation
+
+
 2.15.0 - 2026-11-24
 ===================
 
