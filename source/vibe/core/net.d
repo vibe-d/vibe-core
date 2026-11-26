@@ -959,10 +959,12 @@ struct TCPConnection {
 			throw new Exception("Attempt to write data to closed TCP connection");
 		}
 
+		eventDriver.sockets.addRef(m_socket);
 		m_context.activeWaiters++;
 		scope (exit) {
 			assert(!!m_context, "TCPConnection got destroyed while a write() was active");
 			m_context.activeWaiters--;
+			eventDriver.sockets.releaseRef(m_socket);
 		}
 
 		auto res = asyncAwait!(IOCallback,
