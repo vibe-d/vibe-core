@@ -1072,7 +1072,7 @@ private void doLog(S, T...)(LogLevel level, string mod, string func, string file
 		foreach (l; getLoggers())
 			if (l.minLevel <= level) { // WARNING: TYPE SYSTEM HOLE: accessing field of shared class!
 				auto ll = l.lock();
-				auto rng = LogOutputRange(ll, file, line, level);
+				auto rng = LogOutputRange(ll, mod, func, file, line, level);
 
 				static if (is(S == InterpolationHeader))
 					foreach (i, A; T) rng.formatValue(args_copy[i], fmtspec);
@@ -1100,15 +1100,15 @@ private struct LogOutputRange {
 
 	@safe:
 
-	this(ref ScopedLock!Logger logger, string file, int line, LogLevel level)
+	this(ref ScopedLock!Logger logger, string mod, string func, string file, int line, LogLevel level)
 	{
 		auto l = taskYieldLock();
 
 		() @trusted { this.logger = &logger; } ();
 		try {
 			() @trusted { this.info.time = Clock.currTime(UTC()); }(); // not @safe as of 2.065
-			//this.info.mod = mod;
-			//this.info.func = func;
+			this.info.mod = mod;
+			this.info.func = func;
 			this.info.file = file;
 			this.info.line = line;
 			this.info.level = level;
@@ -1192,7 +1192,7 @@ unittest
 	}
 	auto logger = new TestLogger;
 	auto ll = (cast(shared(Logger))logger).lock();
-	auto rng = LogOutputRange(ll, __FILE__, __LINE__, LogLevel.info);
+	auto rng = LogOutputRange(ll, __MODULE__, __FUNCTION__, __FILE__, __LINE__, LogLevel.info);
 	rng.formattedWrite("text\nwith\nnewlines");
 	rng.finalize();
 
@@ -1200,10 +1200,28 @@ unittest
 	logger.lines = null;
 	logger.multilineLogger = true;
 
-	rng = LogOutputRange(ll, __FILE__, __LINE__, LogLevel.info);
+	rng = LogOutputRange(ll, __MODULE__, __FUNCTION__, __FILE__, __LINE__, LogLevel.info);
 	rng.formattedWrite("text\nwith\nnewlines");
 	rng.finalize();
 	assert(logger.lines == ["text\nwith\nnewlines"]);
+}
+
+unittest { // make sure the caller's module and function name reach the logger
+	static class TestLogger : Logger
+	{
+		LogLine[] lines;
+		override void log(ref LogLine line) { lines ~= line; }
+	}
+	auto logger = new TestLogger;
+	registerLogger(cast(shared(Logger))logger);
+	scope (exit) deregisterLogger(cast(shared(Logger))logger);
+
+	logDebug("caller info");
+
+	auto line = logger.lines.find!(l => l.text == "caller info");
+	assert(!line.empty);
+	assert(line.front.mod == __MODULE__);
+	assert(line.front.func == __FUNCTION__);
 }
 
 unittest { // make sure the default logger doesn't allocate/is usable within finalizers
